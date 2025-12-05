@@ -7,10 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from app.analytics.time_bucketed import compute_time_buckets
+
 from app.models import (
     BlockedUrl,
     ClassificationSummary,
     MemorySummary,
+    ClassificationEvent,
 )
 
 
@@ -18,6 +21,14 @@ from app.models import (
 class TelemetryStore:
     classification_summary: ClassificationSummary
     memory_summary: MemorySummary
+    classifications: List[Dict] = None
+
+    def classification_buckets(self, granularity: str):
+        return compute_time_buckets(self.classifications, granularity)
+    
+    def url_breakdown(self):
+        from app.analytics.urls import url_analytics
+        return url_analytics(self.classifications or [])
 
 
 def build_telemetry_store(path: str | Path) -> TelemetryStore:
@@ -25,6 +36,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
 
     # Initialize classification metrics
     total_classifications = 0
+    classification_events = []
     count_by_label: Dict[str, int] = defaultdict(int)
     count_by_source: Dict[str, int] = defaultdict(int)
     model_ms_sum = 0.0
@@ -91,6 +103,20 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
                     url = event.get("url")
                     if isinstance(url, str) and url:
                         blocked_url_counts[url] += 1
+                
+                if "ts" in event and isinstance(event["ts"], str):
+                    try:
+                        classification_events.append(
+                            ClassificationEvent(
+                                ts=event["ts"],
+                                label=str(event.get("label")),
+                                source=str(event.get("source", "")),
+                                model_ms=float(event.get("model_ms", 0)),
+                                url=event.get("url"),
+                            )
+                        )
+                    except Exception:
+                        pass
 
             # ---- Memory / cleanup events ----
             msg = event.get("msg") or event.get("message")
@@ -156,4 +182,5 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
     return TelemetryStore(
         classification_summary=classification_summary,
         memory_summary=memory_summary,
+        classifications=classification_events,
     )

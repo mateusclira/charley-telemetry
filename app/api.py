@@ -54,6 +54,28 @@ async def get_memory_analytics(request: Request) -> MemorySummary:
     store = _get_telemetry_store(request)
     return store.memory_summary
 
+@router.get("/analytics/classification/buckets")
+async def get_classification_buckets(request: Request, granularity: str = "minute"):
+    store = _get_telemetry_store(request)
+    try:
+        buckets = store.classification_buckets(granularity)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid granularity")
+    return {"granularity": granularity, "buckets": buckets}
+
+@router.get("/analytics/buckets/{granularity}")
+async def get_buckets_path_style(request: Request, granularity: str):
+    store = _get_telemetry_store(request)
+    try:
+        buckets = store.classification_buckets(granularity)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid granularity")
+    return {"granularity": granularity, "buckets": buckets}
+
+@router.get("/analytics/urls")
+async def analytics_urls(request: Request):
+    store = _get_telemetry_store(request)
+    return store.url_breakdown()
 
 # -------------------------------------------------------------------
 # Config Routes

@@ -25,6 +25,15 @@ class MemorySummary(BaseModel):
     avg_process_memory_mb: Optional[float] = None
     ever_exceeded_half_limit: bool
 
+class ClassificationEvent(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
+    ts: str
+    label: str
+    source: str
+    model_ms: float
+    url: Optional[str] = None
+
 
 class Sensitivity(str, Enum):
     LOW = "LOW"
