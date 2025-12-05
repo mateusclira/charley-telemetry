@@ -1,4 +1,3 @@
-# app/config.py
 from __future__ import annotations
 
 from app.models import GlobalConfig, GlobalConfigUpdate

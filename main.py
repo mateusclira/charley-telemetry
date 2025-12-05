@@ -3,9 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.aggregator import build_telemetry_store
 from app.api import router as api_router
-from app.models import GlobalConfig
+from app.config_db import load_config  # NEW
 import os
 from pathlib import Path
+
 
 def create_app() -> FastAPI:
     app = FastAPI(
@@ -27,8 +28,9 @@ def create_app() -> FastAPI:
     )
     app.state.telemetry = build_telemetry_store(log_path)
 
-    # ---- Load config ----
-    app.state.config = GlobalConfig.default()
+    # ---- Load persistent config from JSON file ----
+    app.state.config = load_config()
+    app.state.last_config_update = 0  # for rate-limiter
 
     # ---- Routing ----
     app.include_router(api_router)
