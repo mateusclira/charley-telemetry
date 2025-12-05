@@ -1,0 +1,38 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.aggregator import build_telemetry_store
+from app.api import router as api_router
+from app.models import GlobalConfig
+import os
+from pathlib import Path
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Charley Telemetry & Control",
+        version="0.1.0",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["GET", "PUT"],
+        allow_headers=["*"],
+    )
+
+    # ---- Load telemetry ----
+    log_path = os.getenv(
+        "AGENT_CHARLEY_LOG_PATH",
+        str(Path(__file__).parent / "data" / "Agent-charley.ndjson"),
+    )
+    app.state.telemetry = build_telemetry_store(log_path)
+
+    # ---- Load config ----
+    app.state.config = GlobalConfig.default()
+
+    # ---- Routing ----
+    app.include_router(api_router)
+
+    return app
+
+app = create_app()
