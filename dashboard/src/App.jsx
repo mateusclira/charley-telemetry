@@ -1,5 +1,6 @@
 // dashboard/src/App.jsx
 import { useEffect, useState } from "react";
+import UrlTable from "./components/UrlTable";
 import {
   fetchClassificationSummary,
   fetchMemorySummary,
@@ -78,6 +79,8 @@ export default function App() {
   const [urls, setUrls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [urlsPage, setUrlsPage] = useState(0);
+  const pageSize = 10;
 
   useEffect(() => {
     async function load() {
@@ -198,16 +201,7 @@ export default function App() {
               Sorted by number of blocks (desc).
             </p>
 
-            <Table
-              keyField="url"
-              columns={[
-                { key: "url", label: "URL" },
-                { key: "total", label: "Total" },
-                { key: "blocks", label: "Blocks" },
-                { key: "avg_ms", label: "Avg ms" },
-              ]}
-              rows={urls}
-            />
+            <UrlTable data={urls} />
           </section>
         </>
       )}

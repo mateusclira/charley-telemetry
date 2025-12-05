@@ -2,10 +2,19 @@ from __future__ import annotations
 
 from collections import defaultdict
 from typing import List, Dict
-from app.models import ClassificationEvent
+from pydantic import BaseModel
 
 
-def url_analytics(events: List[ClassificationEvent]) -> List[Dict]:
+def safe_get(ev, field: str):
+    """Support dict OR Pydantic model."""
+    if isinstance(ev, dict):
+        return ev.get(field)
+    if isinstance(ev, BaseModel):
+        return getattr(ev, field, None)
+    return None
+
+
+def url_analytics(events: List) -> List[Dict]:
     """
     Returns per-URL stats:
     [
@@ -15,23 +24,35 @@ def url_analytics(events: List[ClassificationEvent]) -> List[Dict]:
     stats = defaultdict(lambda: {"total": 0, "blocks": 0, "sum_ms": 0.0})
 
     for ev in events:
-        if not ev.url:
+        url = safe_get(ev, "url")
+        if not url:
             continue
 
-        s = stats[ev.url]
-        s["total"] += 1
-        if ev.label == "block":
-            s["blocks"] += 1
-        s["sum_ms"] += ev.model_ms
+        label = safe_get(ev, "label")
+        model_ms = safe_get(ev, "model_ms") or 0.0
 
+        s = stats[url]
+        s["total"] += 1
+        if label == "block":
+            s["blocks"] += 1
+
+        try:
+            s["sum_ms"] += float(model_ms)
+        except Exception:
+            pass
+
+    # Build results list
     result = []
     for url, s in stats.items():
-        avg = s["sum_ms"] / s["total"] if s["total"] else 0
-        result.append({
-            "url": url,
-            "total": s["total"],
-            "blocks": s["blocks"],
-            "avg_ms": round(avg, 3),
-        })
+        avg = s["sum_ms"] / s["total"] if s["total"] else 0.0
+        result.append(
+            {
+                "url": url,
+                "total": s["total"],
+                "blocks": s["blocks"],
+                "avg_ms": round(avg, 3),
+            }
+        )
 
-    return sorted(result, key=lambda x: x["blocks"], reverse=True)
+    # Sort: highest total
+    return sorted(result, key=lambda x: x["total"], reverse=True)
