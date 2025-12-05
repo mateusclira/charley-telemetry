@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from app.aggregator import build_telemetry_store
 from app.api import router as api_router
@@ -34,6 +36,18 @@ def create_app() -> FastAPI:
 
     # ---- Routing ----
     app.include_router(api_router)
+
+    dashboard_dist = Path(__file__).parent / "dashboard" / "dist"
+    if dashboard_dist.exists():
+        app.mount(
+            "/dashboard",
+            StaticFiles(directory=str(dashboard_dist), html=True),
+            name="dashboard",
+        )
+
+        @app.get("/dashboard/", include_in_schema=False)
+        async def dashboard_index():
+            return FileResponse(dashboard_dist / "index.html")
 
     return app
 
