@@ -161,6 +161,12 @@ export default function App() {
               </p>
             </Card>
 
+            <Card title="Latency Percentiles (ms)">
+              <p style={{ margin: 0 }}>p50: {classification.latency_percentiles?.p50 ?? "—"}</p>
+              <p style={{ margin: 0 }}>p90: {classification.latency_percentiles?.p90 ?? "—"}</p>
+              <p style={{ margin: 0 }}>p99: {classification.latency_percentiles?.p99 ?? "—"}</p>
+            </Card>
+
             <Card title="Max Process Memory (MB)">
               <p style={{ fontSize: "1.6rem", margin: 0 }}>
                 {memory?.max_process_memory_mb ?? "—"}

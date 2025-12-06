@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from app.analytics.time_bucketed import compute_time_buckets
+from app.analytics.percentiles import compute_all_percentiles
 
 from app.models import (
     BlockedUrl,
@@ -42,6 +43,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
     model_ms_sum = 0.0
     model_ms_count = 0
     blocked_url_counts: Dict[str, int] = defaultdict(int)
+    latencies = []
 
     # Initialize memory metrics
     cleanup_samples = 0
@@ -57,6 +59,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
             count_by_label={},
             count_by_source={},
             avg_model_ms=None,
+            latency_percentiles={"p50": 0.0, "p90": 0.0, "p99": 0.0},
             top_blocked_urls=[],
         )
         memory_summary = MemorySummary(
@@ -68,6 +71,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
         return TelemetryStore(
             classification_summary=classification_summary,
             memory_summary=memory_summary,
+            classifications=[],
         )
 
     with path.open("r", encoding="utf-8") as f:
@@ -97,6 +101,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
                 if isinstance(model_ms, (int, float)):
                     model_ms_sum += float(model_ms)
                     model_ms_count += 1
+                    latencies.append(float(model_ms))
 
                 # Top blocked URLs
                 if label == "block":
@@ -143,6 +148,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
     else:
         avg_model_ms = None
 
+    latency_percentiles = compute_all_percentiles(latencies)
     avg_process_memory_mb: Optional[float]
     if memory_count > 0:
         avg_process_memory_mb = memory_sum / memory_count
@@ -169,6 +175,7 @@ def build_telemetry_store(path: str | Path) -> TelemetryStore:
         count_by_label=dict(count_by_label),
         count_by_source=dict(count_by_source),
         avg_model_ms=avg_model_ms,
+        latency_percentiles=latency_percentiles,
         top_blocked_urls=top_blocked_urls,
     )
 

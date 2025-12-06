@@ -17,6 +17,7 @@ class ClassificationSummary(BaseModel):
     count_by_source: Dict[str, int] = Field(default_factory=dict)
     avg_model_ms: Optional[float] = None
     top_blocked_urls: List[BlockedUrl] = Field(default_factory=list)
+    latency_percentiles: Optional[Dict[str, float]] = None
 
 
 class MemorySummary(BaseModel):
