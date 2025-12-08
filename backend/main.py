@@ -26,7 +26,7 @@ def create_app() -> FastAPI:
     # ---- Load telemetry ----
     log_path = os.getenv(
         "AGENT_CHARLEY_LOG_PATH",
-        str(Path(__file__).parent / "data" / "Agent-charley.ndjson"),
+        str(Path(__file__).parent.parent / "data" / "Agent-charley.ndjson"),
     )
     app.state.telemetry = build_telemetry_store(log_path)
 
@@ -37,7 +37,7 @@ def create_app() -> FastAPI:
     # ---- Routing ----
     app.include_router(api_router)
 
-    dashboard_dist = Path(__file__).parent / "dashboard" / "dist"
+    dashboard_dist = Path(__file__).parent.parent / "frontend" / "dist"
     if dashboard_dist.exists():
         app.mount(
             "/dashboard",
